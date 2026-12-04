@@ -33,73 +33,78 @@ import "inpu2.txt" as input : Str
 # 	x = loop.drop_first(start)
 # }
 
+bad_dec = -1000000000
+
 seq = "roygbv"
+
 colors = ["r", "o", "y", "g", "b", "v"]
+
 color_set = Set.from_list(colors)
 
 # i mean, i could generate this dynamically, and probably will be asked to do so after
 # completing this part of the challenge. but for a script kiddie it's fine, right?
-Tolls : { r : Dec, o : Dec, y : Dec, g : Dec, b : Dec, v : Dec }
+# Tolls : { r : Dec, o : Dec, y : Dec, g : Dec, b : Dec, v : Dec } # swapping it out for tuples for part 2
+Tolls : List((Str, Dec))
 
 Steps : { r : Tolls, o : Tolls, y : Tolls, g : Tolls, b : Tolls, v : Tolls }
 
 steps = {
-	r: {
-		r: 6,
-		o: 1,
-		y: 2,
-		g: 3,
-		b: 4,
-		v: 5,
-	},
-	o: {
-		r: 5,
-		o: 6,
-		y: 1,
-		g: 2,
-		b: 3,
-		v: 4,
-	},
-	y: {
-		r: 4,
-		o: 5,
-		y: 6,
-		g: 1,
-		b: 2,
-		v: 3,
-	},
-	g: {
-		r: 3,
-		o: 4,
-		y: 5,
-		g: 6,
-		b: 1,
-		v: 2,
-	},
-	b: {
-		r: 2,
-		o: 3,
-		y: 4,
-		g: 5,
-		b: 6,
-		v: 1,
-	},
-	v: {
-		r: 1,
-		o: 2,
-		y: 3,
-		g: 4,
-		b: 5,
-		v: 6,
-	},
-	no: { # this'll show 'em
-		r: -1000000000,
-		o: -1000000000,
-		y: -1000000000,
-		g: -1000000000,
-		b: -1000000000,
-		v: -1000000000,
-	},
+	r: [
+		("r", 6),
+		("o", 1),
+		("y", 2),
+		("g", 3),
+		("b", 4),
+		("v", 5),
+	],
+	o: [
+		("r", 5),
+		("o", 6),
+		("y", 1),
+		("g", 2),
+		("b", 3),
+		("v", 4),
+	],
+	y: [
+		("r", 4),
+		("o", 5),
+		("y", 6),
+		("g", 1),
+		("b", 2),
+		("v", 3),
+	],
+	g: [
+		("r", 3),
+		("o", 4),
+		("y", 5),
+		("g", 6),
+		("b", 1),
+		("v", 2),
+	],
+	b: [
+		("r", 2),
+		("o", 3),
+		("y", 4),
+		("g", 5),
+		("b", 6),
+		("v", 1),
+	],
+	v: [
+		("r", 1),
+		("o", 2),
+		("y", 3),
+		("g", 4),
+		("b", 5),
+		("v", 6),
+	],
+	no: [ # this'll show 'em
+		("r", bad_dec),
+		("o", bad_dec),
+		("y", bad_dec),
+		("g", bad_dec),
+		("b", bad_dec),
+		("v", bad_dec),
+	],
 }
 
 find_steps = |c| match c {
@@ -112,6 +117,11 @@ find_steps = |c| match c {
 	_ => steps.no # or throw, but... you can only throw in a function, right?
 }
 
+# find_toll : (Tolls, Str) ->
+find_toll = |t, next| {
+	(t.find_first(|(c, _toll)| next == c) ?? ("n", bad_dec)).1
+}
+
 main! = |_args| {
 	# Colors {R, O, Y, G, B, V}
 	start_color = "r"
@@ -122,20 +132,12 @@ main! = |_args| {
 		|state, next| {
 			{ pos_color, pos } = state
 			my_steps = find_steps(pos_color)
-			inc = match next {
-				"r" => my_steps.r
-				"o" => my_steps.o
-				"y" => my_steps.y
-				"g" => my_steps.g
-				"b" => my_steps.b
-				"v" => my_steps.v
-				_ => -1000000000
+			my_toll = find_toll(my_steps, next)
+			new_pos = pos + my_toll
+			if new_pos % 6 == 0 {
+				dbg state
 			}
-			# new_pos = pos + inc
-			# if new_pos % 6 == 0 {
-			# 	dbg state
-			# }
-			{ pos_color: next, pos: pos + inc }
+			{ pos_color: next, pos: pos + my_toll }
 		},
 	).pos
 
