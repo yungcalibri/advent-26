@@ -46,8 +46,9 @@ color_set = Set.from_list(colors)
 # Tolls : { r : Dec, o : Dec, y : Dec, g : Dec, b : Dec, v : Dec } # swapping it out for tuples for part 2
 Tolls : List((Str, Dec))
 
-Steps : { r : Tolls, o : Tolls, y : Tolls, g : Tolls, b : Tolls, v : Tolls }
+Steps : { r : Tolls, o : Tolls, y : Tolls, g : Tolls, b : Tolls, v : Tolls, no : Tolls }
 
+steps : Steps
 steps = {
 	r: [
 		("r", 6),
@@ -107,14 +108,26 @@ steps = {
 	],
 }
 
-find_steps = |c| match c {
-	"r" => steps.r
-	"o" => steps.o
-	"y" => steps.y
-	"g" => steps.g
-	"b" => steps.b
-	"v" => steps.v
-	_ => steps.no # or throw, but... you can only throw in a function, right?
+prefs_from_position : Steps
+prefs_from_position = { # sorts the fields such that the highest toll appears first, lowest last
+	r: steps.r.sort_by_reversed(|(_c, toll)| toll),
+	o: steps.o.sort_by_reversed(|(_c, toll)| toll),
+	y: steps.y.sort_by_reversed(|(_c, toll)| toll),
+	g: steps.g.sort_by_reversed(|(_c, toll)| toll),
+	b: steps.b.sort_by_reversed(|(_c, toll)| toll),
+	v: steps.v.sort_by_reversed(|(_c, toll)| toll),
+	no: steps.no,
+}
+
+find_tolls : Steps, Str -> Tolls
+find_tolls = |s, c| match c {
+	"r" => s.r
+	"o" => s.o
+	"y" => s.y
+	"g" => s.g
+	"b" => s.b
+	"v" => s.v
+	_ => s.no # or throw, but... you can only throw in a function, right?
 }
 
 # find_toll : (Tolls, Str) ->
@@ -122,16 +135,67 @@ find_toll = |t, next| {
 	(t.find_first(|(c, _toll)| next == c) ?? ("n", bad_dec)).1
 }
 
+instructions : List(Str)
+instructions = input.split_on("\n").keep_if(|s| color_set.contains(s))
+
+Wallet : Dict(Str, Dec)
+
+wallet : Wallet
+wallet = {
+	var $w = Dict.empty()
+	for instr in instructions {
+		$w = $w.update(
+			instr,
+			|prev| match prev {
+				Ok(have) => Ok(have + 1)
+				Err(_nothing) => Ok(1)
+			},
+		)
+	}
+	$w
+}
+
 main! = |_args| {
+	part_two!()
+	Ok({})
+}
+
+part_two! = || {
+	# - produce a dict with fields named for the colors, values count how many
+	#   instructions of that color we have. call it wallet
+	echo!("Our wallet: ${Str.inspect(wallet.to_list())}\n")
+	# - make a mutable copy of the wallet
+	var $wallet = wallet
+	# - while we have any number of colors to spend, choose the one which
+	#   gets us farthest from our present position
+	start = { pos: 0, color: "r" }
+	var $state = start
+	while List.any($wallet.values(), |count| count > 0) {
+		tolls = find_tolls(prefs_from_position, start.color)
+		next = tolls.find_first(|(c, _toll)| ($wallet.get(c) ?? 0) > 0) ?? ("no", bad_dec)
+		# dbg "next ${Str.inspect(next)}"
+		$wallet = $wallet.update(
+			next.0,
+			|bal| match bal {
+				Ok(prev_bal) => Ok(prev_bal - 1)
+				Err(_nothing) => Ok(bad_dec)
+			},
+		)
+		$state = { pos: $state.pos + next.1, color: next.0 }
+		expect !$wallet.contains("no")
+		expect !$wallet.values().contains(bad_dec)
+	}
+	echo!("Spent ${instructions.len().to_str()} instructions, travelled to position ${$state.pos.to_str()}, ending on ${$state.color}!")
+}
+
+part_one! = |_args| {
 	# Colors {R, O, Y, G, B, V}
 	start_color = "r"
-	instructions : List(Str)
-	instructions = input.split_on("\n").keep_if(|s| color_set.contains(s))
 	travel = instructions.fold(
 		{ pos_color: start_color, pos: 0 },
 		|state, next| {
 			{ pos_color, pos } = state
-			my_steps = find_steps(pos_color)
+			my_steps = find_tolls(steps, pos_color)
 			my_toll = find_toll(my_steps, next)
 			new_pos = pos + my_toll
 			if new_pos % 6 == 0 {
