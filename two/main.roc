@@ -171,7 +171,8 @@ part_two! = || {
 	start = { pos: 0, color: "r" }
 	var $state = start
 	while List.any($wallet.values(), |count| count > 0) {
-		tolls = find_tolls(prefs_from_position, start.color)
+		# dbg "state ${Str.inspect($state)}"
+		tolls = find_tolls(prefs_from_position, $state.color)
 		next = tolls.find_first(|(c, _toll)| ($wallet.get(c) ?? 0) > 0) ?? ("no", bad_dec)
 		# dbg "next ${Str.inspect(next)}"
 		$wallet = $wallet.update(
